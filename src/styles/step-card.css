@@ -1,0 +1,56 @@
+.stepbar {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  justify-content: center;
+  width: fit-content;
+  margin: 24px auto 12px;
+  padding: 0 8px 8px;
+  background: transparent;
+}
+
+.step {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border: none;
+  background: transparent;
+  font-size: 16px;
+  color: #9ca4b3;
+  cursor: default;
+}
+
+.step:not(:disabled) {
+  cursor: pointer;
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+}
+
+.label {
+  white-space: nowrap;
+}
+
+.active,
+.done {
+  color: #0b63ff;
+  font-weight: 600;
+}
+
+.disabled {
+  color: #9ca4b3;
+}
+
+.underline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 2px;
+  background: #0b63ff;
+  border-radius: 999px;
+}
