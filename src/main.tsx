@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { createBrowserRouter, RouterProvider, Outlet } from "react-router-dom";
 import { InterviewFlow } from "./Pages/InterviewFlow";
+import "./styles/global.css";
 
 // Корневой слой для вложенных маршрутов
 const AppLayout: React.FC = () => <Outlet />;
