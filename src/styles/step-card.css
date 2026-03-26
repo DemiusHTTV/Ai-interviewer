@@ -1,7 +1,7 @@
 .stepbar {
   display: flex;
   align-items: center;
-  gap: 30px;
+  gap: 22px;
   justify-content: center;
   width: fit-content;
   margin: 24px auto 12px;
@@ -37,12 +37,17 @@
 
 .active,
 .done {
-  color: #0b63ff;
+  color: var(--primary);
   font-weight: 600;
 }
 
 .disabled {
   color: #9ca4b3;
+}
+
+.denied {
+  color: var(--error);
+  font-weight: 600;
 }
 
 .underline {
@@ -51,6 +56,6 @@
   right: 0;
   bottom: -6px;
   height: 2px;
-  background: #0b63ff;
+  background: var(--primary);
   border-radius: 999px;
 }
