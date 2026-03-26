@@ -1,4 +1,4 @@
-import React from "react"
+import React from "react";
 import infoActive from "./assets/info_active.svg";
 import infoDisabled from "./assets/info_disabled.svg";
 import micActive from "./assets/mic_active.svg";
@@ -8,6 +8,7 @@ import cameraDisabled from "./assets/camera_disabled.svg";
 import userActive from "./assets/user_active.svg";
 import userDisabled from "./assets/user_disabled.svg";
 import doneIcon from "./assets/done.svg";
+import deniedIcon from "./assets/denied.svg";
 import "../styles/step-card.css";
 
 interface StepCard {
@@ -16,30 +17,34 @@ interface StepCard {
 }
 const title = ['Перед Интервью','Микрофон','Камера', 'Начало Интервью'] as const;
 type Title = typeof title[number];
-type StatusTitleSvg = 'active'|'disabled'|'done'
+type StatusTitleSvg = 'active'|'disabled'|'done'|'denied'
 
 const iconsForTitle={
   'Перед Интервью': {
     active: infoActive,
     disabled: infoDisabled,
-    done: doneIcon
+    done: doneIcon,
+    denied: deniedIcon,
   },
   'Микрофон': {
     active: micActive,
     disabled: micDisabled,
-    done: doneIcon
+    done: doneIcon,
+    denied: deniedIcon,
   },
   'Камера': {
     active: cameraActive,
     disabled: cameraDisabled,
-    done: doneIcon
+    done: doneIcon,
+    denied: deniedIcon,
   },
   'Начало Интервью': {
     active: userActive,
     disabled: userDisabled,
-    done: doneIcon
+    done: doneIcon,
+    denied: deniedIcon,
   }
-} satisfies Record<Title,{ active: string; disabled: string; done:string }>
+} satisfies Record<Title,{ active: string; disabled: string; done:string; denied:string }>
 
 type StepCardProps = {
   title: Title;
@@ -58,13 +63,16 @@ export const StepCard: React.FC<StepCardProps> = ({ title, status, onClick }) =>
 type StepBarProps = {
   active: Title;
   completed?: Title[];
+  statuses?: Partial<Record<Title, StatusTitleSvg>>;
   onStepClick?: (t: Title) => void;
 };
 
-export const StepBar: React.FC<StepBarProps> = ({ active, completed = [], onStepClick }) => (
+export const StepBar: React.FC<StepBarProps> = ({ active, completed = [], statuses, onStepClick }) => (
   <nav className="stepbar">
     {title.map((t) => {
-      const status: StatusTitleSvg = completed.includes(t) && t !== active ? 'done' : t === active ? 'active' : 'disabled';
+      const override = statuses?.[t];
+      const status: StatusTitleSvg =
+        override ?? (completed.includes(t) && t !== active ? 'done' : t === active ? 'active' : 'disabled');
       return <StepCard key={t} title={t} status={status} onClick={() => onStepClick?.(t)} />;
     })}
   </nav>
