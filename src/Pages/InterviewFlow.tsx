@@ -1,16 +1,20 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { StepBar, stepTitles } from "../components/step-card";
 import "../styles/before-interview.css";
 import "../styles/microphone.css";
 
 type StepKey = (typeof stepTitles)[number];
-type MicStatus = "idle" | "pending" | "granted" | "denied";
+type Status = "idle" | "pending" | "granted" | "denied";
 
 export const InterviewFlow: React.FC = () => {
   const [activeIndex, setActiveIndex] = useState(0);
   const [agree, setAgree] = useState(false);
-  const [micStatus, setMicStatus] = useState<MicStatus>("idle");
+  const [micStatus, setMicStatus] = useState<Status>("idle");
+  const [camStatus, setCamStatus] = useState<Status>("idle");
   const [micRequested, setMicRequested] = useState(false);
+  const [camRequested, setCamRequested] = useState(false);
+  const camStreamRef = useRef<MediaStream | null>(null);
+  const camVideoRef = useRef<HTMLVideoElement | null>(null);
 
   const activeKey = stepTitles[activeIndex];
   const completedKeys = useMemo(() => stepTitles.slice(0, activeIndex), [activeIndex]);
@@ -29,7 +33,31 @@ export const InterviewFlow: React.FC = () => {
     }
   };
 
-  // Автоматический запрос на микрофон при входе на шаге "Микрофон"
+  const stopCamStream = () => {
+    camStreamRef.current?.getTracks().forEach((t) => t.stop());
+    camStreamRef.current = null;
+  };
+
+  const requestCameraAccess = async () => {
+    try {
+      setCamStatus("pending");
+      stopCamStream();
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+      camStreamRef.current = stream;
+      if (camVideoRef.current) {
+        camVideoRef.current.srcObject = stream;
+        camVideoRef.current.onloadedmetadata = () => {
+          camVideoRef.current?.play().catch(() => {});
+        };
+      }
+      setCamStatus("granted");
+    } catch (e) {
+      stopCamStream();
+      setCamStatus("denied");
+    }
+  };
+
+  // Автозапросы при входе на шаги
   useEffect(() => {
     if (activeKey === "Микрофон" && !micRequested && micStatus === "idle") {
       setMicRequested(true);
@@ -37,13 +65,73 @@ export const InterviewFlow: React.FC = () => {
     }
   }, [activeKey, micRequested, micStatus]);
 
+  useEffect(() => {
+    if (activeKey === "Камера" && !camRequested && camStatus === "idle") {
+      setCamRequested(true);
+      requestCameraAccess();
+    }
+  }, [activeKey, camRequested, camStatus]);
+
+  // Останавливаем поток камеры при уходе со шага
+  useEffect(() => {
+    if (activeKey !== "Камера") {
+      stopCamStream();
+      setCamStatus((prev) => (prev === "granted" || prev === "pending" ? "idle" : prev));
+      setCamRequested(false);
+    }
+  }, [activeKey]);
+
+  // Очищаем поток камеры при уходе со шага или размонтаже
+  useEffect(() => {
+    return () => {
+      stopCamStream();
+    };
+  }, []);
+
   const handleNext = () => {
     if (activeIndex < stepTitles.length - 1) {
       setActiveIndex((i) => i + 1);
     }
   };
 
-
+  const renderPermission = (
+    title: string,
+    subtitle: string,
+    status: Status,
+    kind: "mic" | "cam" = "mic"
+  ) => (
+    <div className="mic-section">
+      <div>
+        <h1>{title}</h1>
+        <p>{subtitle}</p>
+      </div>
+      <div className={`mic-box ${kind === "cam" ? "mic-box--video" : ""}`}>
+        {kind === "cam" ? (
+          <>
+            <video className="cam-video" ref={camVideoRef} autoPlay muted playsInline />
+            {status === "pending" && <div className="overlay">Идёт запрос к камере…</div>}
+            {status === "denied" && (
+              <div className="overlay error">Доступ к камере отклонён. Разрешите доступ и попробуйте снова.</div>
+            )}
+            {status === "idle" && <div className="overlay">Запрашиваем доступ…</div>}
+          </>
+        ) : (
+          <div className="mic-status">
+            {status === "pending" && <div className="spinner" />}
+            {status === "granted" && <div className="status-icon">✅</div>}
+            {status === "denied" && <div className="status-icon">✖️</div>}
+            {status !== "denied" && status !== "granted" && (
+              <div className="status-text">Мы проверяем подключение устройства</div>
+            )}
+            {status === "granted" && <div className="status-text">Доступ предоставлен</div>}
+            {status === "denied" && (
+              <div className="status-text error">Доступ отклонён. Разрешите доступ в настройках и попробуйте ещё раз.</div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
 
   const renderContent = () => {
     switch (activeKey) {
@@ -68,29 +156,25 @@ export const InterviewFlow: React.FC = () => {
           </>
         );
       case "Микрофон":
+        return renderPermission(
+          "Разрешите платформе доступ к микрофону",
+          "Это необходимо для анализа ваших ответов и речи",
+          micStatus,
+          "mic"
+        );
+      case "Камера":
+        return renderPermission(
+          "Разрешите платформе доступ к камере",
+          "Это необходимо, чтобы экзаменатор видел вас во время интервью",
+          camStatus,
+          "cam"
+        );
+      case "Начало Интервью":
         return (
-          <div className="mic-section">
-            <div>
-              <h1>Разрешите платформе доступ к микрофону</h1>
-              <p>Это необходимо для анализа ваших ответов и речи</p>
-            </div>
-            <div className="mic-box">
-              <div className="mic-status">
-                {micStatus === "pending" && <div className="spinner" />}
-                {micStatus === "granted" && <div className="status-icon">✅</div>}
-                {micStatus === "denied" && <div className="status-icon">✖️</div>}
-                {micStatus !== "denied" && micStatus !== "granted" && (
-                  <div className="status-text">Мы проверяем, что микрофон подключён</div>
-                )}
-                {micStatus === "granted" && (
-                  <div className="status-text">Доступ к микрофону предоставлен</div>
-                )}
-                {micStatus === "denied" && (
-                  <div className="status-text error">Доступ к микрофону отклонён. Разрешите доступ в настройках.</div>
-                )}
-              </div>
-            </div>
-          </div>
+          <>
+            <h1>Начало интервью</h1>
+            <p>Все готово. Нажмите «Начать», когда будете готовы приступить.</p>
+          </>
         );
       default:
         return null;
@@ -98,12 +182,16 @@ export const InterviewFlow: React.FC = () => {
   };
 
   const isNextDisabled =
-    (isFirstStep && !agree) || (activeKey === "Микрофон" && micStatus !== "granted");
+    (isFirstStep && !agree) ||
+    (activeKey === "Микрофон" && micStatus !== "granted") ||
+    (activeKey === "Камера" && camStatus !== "granted");
 
   const statusOverrides: Partial<Record<StepKey, "active" | "disabled" | "done" | "denied">> = {};
   if (activeIndex > 0) statusOverrides["Перед Интервью"] = "done";
   if (micStatus === "granted") statusOverrides["Микрофон"] = "done";
   if (micStatus === "denied") statusOverrides["Микрофон"] = "denied";
+  if (camStatus === "granted") statusOverrides["Камера"] = "done";
+  if (camStatus === "denied") statusOverrides["Камера"] = "denied";
 
   const handlePrimary = () => {
     if (activeKey === "Перед Интервью") {
@@ -118,8 +206,22 @@ export const InterviewFlow: React.FC = () => {
       handleNext();
       return;
     }
+    if (activeKey === "Камера") {
+      if (camStatus !== "granted") {
+        requestCameraAccess();
+        return;
+      }
+      handleNext();
+      return;
+    }
     handleNext();
   };
+
+  const primaryLabel = (() => {
+    if (activeKey === "Микрофон" && micStatus !== "granted") return "Предоставить доступ к микрофону";
+    if (activeKey === "Камера" && camStatus !== "granted") return "Предоставить доступ к камере";
+    return isLastStep ? "Начать" : "Продолжить";
+  })();
 
   return (
     <div className="before-page">
@@ -151,11 +253,7 @@ export const InterviewFlow: React.FC = () => {
             disabled={isNextDisabled}
             onClick={handlePrimary}
           >
-            {activeKey === "Микрофон" && micStatus !== "granted"
-              ? "Предоставить доступ к микрофону"
-              : isLastStep
-              ? "Начать"
-              : "Продолжить"}
+            {primaryLabel}
           </button>
         </div>
       </main>
