@@ -13,8 +13,11 @@ export const InterviewFlow: React.FC = () => {
   const [camStatus, setCamStatus] = useState<Status>("idle");
   const [micRequested, setMicRequested] = useState(false);
   const [camRequested, setCamRequested] = useState(false);
+  
+  const micStreamRef = useRef<MediaStream | null>(null);
   const camStreamRef = useRef<MediaStream | null>(null);
   const camVideoRef = useRef<HTMLVideoElement | null>(null);
+
 
   const activeKey = stepTitles[activeIndex];
   const completedKeys = useMemo(() => stepTitles.slice(0, activeIndex), [activeIndex]);
@@ -22,11 +25,19 @@ export const InterviewFlow: React.FC = () => {
   const isFirstStep = activeKey === "Перед Интервью";
   const isLastStep = activeIndex === stepTitles.length - 1;
 
+  const handleNext = () => {
+    if (activeIndex < stepTitles.length - 1) {
+      setActiveIndex((i) => i + 1);
+    }
+  };
+
   const requestMicAccess = async () => {
     try {
       setMicStatus("pending");
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach((t) => t.stop());
+      if (!micStreamRef.current) {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        micStreamRef.current = stream;
+      }
       setMicStatus("granted");
     } catch (e) {
       setMicStatus("denied");
@@ -41,18 +52,18 @@ export const InterviewFlow: React.FC = () => {
   const requestCameraAccess = async () => {
     try {
       setCamStatus("pending");
-      stopCamStream();
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
-      camStreamRef.current = stream;
-      if (camVideoRef.current) {
-        camVideoRef.current.srcObject = stream;
+      if (!camStreamRef.current) {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+        camStreamRef.current = stream;
+      }
+      if (camVideoRef.current && camStreamRef.current) {
+        camVideoRef.current.srcObject = camStreamRef.current;
         camVideoRef.current.onloadedmetadata = () => {
           camVideoRef.current?.play().catch(() => {});
         };
       }
       setCamStatus("granted");
     } catch (e) {
-      stopCamStream();
       setCamStatus("denied");
     }
   };
@@ -72,33 +83,29 @@ export const InterviewFlow: React.FC = () => {
     }
   }, [activeKey, camRequested, camStatus]);
 
-  // Останавливаем поток камеры при уходе со шага
+  // если возвращаемся на шаг камеры и поток уже есть — перепривязываем
   useEffect(() => {
-    if (activeKey !== "Камера") {
-      stopCamStream();
-      setCamStatus((prev) => (prev === "granted" || prev === "pending" ? "idle" : prev));
-      setCamRequested(false);
+    if (activeKey === "Камера" && camStreamRef.current && camVideoRef.current) {
+      camVideoRef.current.srcObject = camStreamRef.current;
+      camVideoRef.current.play().catch(() => {});
     }
   }, [activeKey]);
 
-  // Очищаем поток камеры при уходе со шага или размонтаже
+  // Останавливаем поток камеры при уходе со шага
+
+  // Очищаем потоки при размонтаже
   useEffect(() => {
     return () => {
       stopCamStream();
+      micStreamRef.current?.getTracks().forEach((t) => t.stop());
     };
   }, []);
-
-  const handleNext = () => {
-    if (activeIndex < stepTitles.length - 1) {
-      setActiveIndex((i) => i + 1);
-    }
-  };
 
   const renderPermission = (
     title: string,
     subtitle: string,
     status: Status,
-    kind: "mic" | "cam" = "mic"
+    kind: "mic" | "cam"|"screen" = "mic"
   ) => (
     <div className="mic-section">
       <div>
@@ -195,7 +202,9 @@ export const InterviewFlow: React.FC = () => {
 
   const handlePrimary = () => {
     if (activeKey === "Перед Интервью") {
-      if (!isNextDisabled) handleNext();
+      if (!isNextDisabled) {
+        handleNext();
+      }
       return;
     }
     if (activeKey === "Микрофон") {
