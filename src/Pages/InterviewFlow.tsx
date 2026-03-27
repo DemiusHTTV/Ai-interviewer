@@ -11,13 +11,16 @@ export const InterviewFlow: React.FC = () => {
   const [agree, setAgree] = useState(false);
   const [micStatus, setMicStatus] = useState<Status>("idle");
   const [camStatus, setCamStatus] = useState<Status>("idle");
+  const [screenStatus, setScreenStatus] = useState<Status>("idle");
   const [micRequested, setMicRequested] = useState(false);
   const [camRequested, setCamRequested] = useState(false);
-  
+  const [screenRequested, setScreenRequested] = useState(false);
+
   const micStreamRef = useRef<MediaStream | null>(null);
   const camStreamRef = useRef<MediaStream | null>(null);
+  const screenStreamRef = useRef<MediaStream | null>(null);
   const camVideoRef = useRef<HTMLVideoElement | null>(null);
-
+  const screenVideoRef = useRef<HTMLVideoElement | null>(null);
 
   const activeKey = stepTitles[activeIndex];
   const completedKeys = useMemo(() => stepTitles.slice(0, activeIndex), [activeIndex]);
@@ -44,11 +47,6 @@ export const InterviewFlow: React.FC = () => {
     }
   };
 
-  const stopCamStream = () => {
-    camStreamRef.current?.getTracks().forEach((t) => t.stop());
-    camStreamRef.current = null;
-  };
-
   const requestCameraAccess = async () => {
     try {
       setCamStatus("pending");
@@ -68,6 +66,28 @@ export const InterviewFlow: React.FC = () => {
     }
   };
 
+  const requestScreenShare = async () => {
+    try {
+      setScreenStatus("pending");
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false });
+      screenStreamRef.current = stream;
+      if (screenVideoRef.current) {
+        screenVideoRef.current.srcObject = stream;
+        await screenVideoRef.current.play().catch(() => {});
+      }
+      setScreenStatus("granted");
+      const [track] = stream.getVideoTracks();
+      track?.addEventListener("ended", () => {
+        setScreenStatus("idle");
+        setScreenRequested(false);
+        if (screenVideoRef.current) screenVideoRef.current.srcObject = null;
+        screenStreamRef.current = null;
+      });
+    } catch {
+      setScreenStatus("denied");
+    }
+  };
+
   // Автозапросы при входе на шаги
   useEffect(() => {
     if (activeKey === "Микрофон" && !micRequested && micStatus === "idle") {
@@ -81,23 +101,30 @@ export const InterviewFlow: React.FC = () => {
       setCamRequested(true);
       requestCameraAccess();
     }
-  }, [activeKey, camRequested, camStatus]);
+    if (activeKey === "Демонстрация экрана" && !screenRequested && screenStatus === "idle") {
+      setScreenRequested(true);
+      requestScreenShare();
+    }
+  }, [activeKey, camRequested, camStatus, screenRequested, screenStatus]);
 
-  // если возвращаемся на шаг камеры и поток уже есть — перепривязываем
+  // При возврате на шаг камеры перепривязываем существующий поток
   useEffect(() => {
     if (activeKey === "Камера" && camStreamRef.current && camVideoRef.current) {
       camVideoRef.current.srcObject = camStreamRef.current;
       camVideoRef.current.play().catch(() => {});
     }
+    if (activeKey === "Демонстрация экрана" && screenStreamRef.current && screenVideoRef.current) {
+      screenVideoRef.current.srcObject = screenStreamRef.current;
+      screenVideoRef.current.play().catch(() => {});
+    }
   }, [activeKey]);
 
-  // Останавливаем поток камеры при уходе со шага
-
-  // Очищаем потоки при размонтаже
+  // Очистка потоков при размонтаже
   useEffect(() => {
     return () => {
-      stopCamStream();
+      camStreamRef.current?.getTracks().forEach((t) => t.stop());
       micStreamRef.current?.getTracks().forEach((t) => t.stop());
+      screenStreamRef.current?.getTracks().forEach((t) => t.stop());
     };
   }, []);
 
@@ -105,7 +132,7 @@ export const InterviewFlow: React.FC = () => {
     title: string,
     subtitle: string,
     status: Status,
-    kind: "mic" | "cam"|"screen" = "mic"
+    kind: "mic" | "cam" | "screen" = "mic"
   ) => (
     <div className="mic-section">
       <div>
@@ -121,6 +148,15 @@ export const InterviewFlow: React.FC = () => {
               <div className="overlay error">Доступ к камере отклонён. Разрешите доступ и попробуйте снова.</div>
             )}
             {status === "idle" && <div className="overlay">Запрашиваем доступ…</div>}
+          </>
+        ) : kind === "screen" ? (
+          <>
+            <video className="cam-video" ref={screenVideoRef} autoPlay muted playsInline />
+            {status === "pending" && <div className="overlay">Запрашиваем доступ к экрану…</div>}
+            {status === "denied" && (
+              <div className="overlay error">Доступ к экрану отклонён. Разрешите и попробуйте снова.</div>
+            )}
+            {status === "idle" && <div className="overlay">Нажмите «Поделиться экраном»</div>}
           </>
         ) : (
           <div className="mic-status">
@@ -176,6 +212,29 @@ export const InterviewFlow: React.FC = () => {
           camStatus,
           "cam"
         );
+      case "Демонстрация экрана":
+        return (
+          <>
+            {renderPermission(
+              "Поделитесь экраном",
+              "Выберите окно или весь экран, чтобы экзаменатор видел вашу демонстрацию.",
+              screenStatus,
+              "screen"
+            )}
+            <div className="actions-row">
+              <button
+                className="primary-btn"
+                onClick={() => {
+                  setScreenRequested(true);
+                  requestScreenShare();
+                }}
+                disabled={screenStatus === "pending"}
+              >
+                Поделиться экраном
+              </button>
+            </div>
+          </>
+        );
       case "Начало Интервью":
         return (
           <>
@@ -191,7 +250,8 @@ export const InterviewFlow: React.FC = () => {
   const isNextDisabled =
     (isFirstStep && !agree) ||
     (activeKey === "Микрофон" && micStatus !== "granted") ||
-    (activeKey === "Камера" && camStatus !== "granted");
+    (activeKey === "Камера" && camStatus !== "granted") ||
+    (activeKey === "Демонстрация экрана" && screenStatus !== "granted");
 
   const statusOverrides: Partial<Record<StepKey, "active" | "disabled" | "done" | "denied">> = {};
   if (activeIndex > 0) statusOverrides["Перед Интервью"] = "done";
@@ -199,6 +259,8 @@ export const InterviewFlow: React.FC = () => {
   if (micStatus === "denied") statusOverrides["Микрофон"] = "denied";
   if (camStatus === "granted") statusOverrides["Камера"] = "done";
   if (camStatus === "denied") statusOverrides["Камера"] = "denied";
+  if (screenStatus === "granted") statusOverrides["Демонстрация экрана"] = "done";
+  if (screenStatus === "denied") statusOverrides["Демонстрация экрана"] = "denied";
 
   const handlePrimary = () => {
     if (activeKey === "Перед Интервью") {
@@ -223,12 +285,21 @@ export const InterviewFlow: React.FC = () => {
       handleNext();
       return;
     }
+    if (activeKey === "Демонстрация экрана") {
+      if (screenStatus !== "granted") {
+        requestScreenShare();
+        return;
+      }
+      handleNext();
+      return;
+    }
     handleNext();
   };
 
   const primaryLabel = (() => {
     if (activeKey === "Микрофон" && micStatus !== "granted") return "Предоставить доступ к микрофону";
     if (activeKey === "Камера" && camStatus !== "granted") return "Предоставить доступ к камере";
+    if (activeKey === "Демонстрация экрана" && screenStatus !== "granted") return "Поделиться экраном";
     return isLastStep ? "Начать" : "Продолжить";
   })();
 

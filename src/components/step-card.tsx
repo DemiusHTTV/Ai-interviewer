@@ -40,7 +40,7 @@ const iconsForTitle={
   },
   'Демонстрация экрана':{
     active: cameraActive,
-    disabled:userActive,
+    disabled: cameraDisabled,
     done: doneIcon,
     denied:deniedIcon
   },
