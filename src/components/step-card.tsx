@@ -15,7 +15,7 @@ interface StepCard {
   title: Title;
   status: StatusTitleSvg;
 }
-const title = ['Перед Интервью','Микрофон','Камера', 'Начало Интервью'] as const;
+const title = ['Перед Интервью','Микрофон','Камера','Демонстрация экрана' ,'Начало Интервью'] as const;
 type Title = typeof title[number];
 type StatusTitleSvg = 'active'|'disabled'|'done'|'denied'
 
@@ -37,6 +37,12 @@ const iconsForTitle={
     disabled: cameraDisabled,
     done: doneIcon,
     denied: deniedIcon,
+  },
+  'Демонстрация экрана':{
+    active: cameraActive,
+    disabled:userActive,
+    done: doneIcon,
+    denied:deniedIcon
   },
   'Начало Интервью': {
     active: userActive,
