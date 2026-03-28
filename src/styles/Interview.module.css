@@ -1,0 +1,180 @@
+.interviewLayout {
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: minmax(420px, 60vh) 1fr;
+  gap: 16px;
+  padding: 20px;
+  background: #f5f6fa;
+  color: #1c1f26;
+  box-sizing: border-box;
+}
+
+.top {
+  display: grid;
+  grid-template-columns: 2.1fr 1fr;
+  gap: 16px;
+}
+
+/* VIDEO */
+.videoShell {
+  position: relative;
+  background: #000;
+  border-radius: 18px;
+  overflow: hidden;
+  height: 100%;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+}
+
+.videoShell video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.videoOverlay {
+  position: absolute;
+  color: #fff;
+  font-weight: 600;
+}
+
+.videoOverlay.controls {
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 14px;
+}
+
+.roundBtn {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+  background: #fff;
+}
+
+.roundBtn.end {
+  background: #ff5a63;
+}
+
+.roundBtn.mute,
+.roundBtn.cam {
+  background: #ffffffdd;
+}
+
+/* CHAT */
+.chatCard {
+  background: #fff;
+  border-radius: 18px;
+  padding: 16px;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  border: 1px solid #e5e7ee;
+}
+
+.chatHeader {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.pill {
+  border: none;
+  background: #e9ecf3;
+  color: #1c1f26;
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-weight: 600;
+  cursor: default;
+}
+
+.chatBody {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 6px;
+}
+
+.msg {
+  max-width: 92%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.msg.from {
+  background: #f1f2f6;
+  color: #1f2a3a;
+  align-self: flex-start;
+}
+
+.msg.to {
+  background: #0f8cff;
+  color: #fff;
+  align-self: flex-end;
+}
+
+.chatInput {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.chatInput input {
+  flex: 1;
+  height: 44px;
+  border: 1px solid #d9deeb;
+  border-radius: 12px;
+  padding: 0 12px;
+  font-size: 14px;
+  outline: none;
+}
+
+.chatInput input:focus {
+  border-color: #0f8cff;
+  box-shadow: 0 0 0 3px #0f8cff22;
+}
+
+.chatSend {
+  height: 44px;
+  padding: 0 16px;
+}
+
+.primary-btn {
+  background: #0f8cff;
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* IDE */
+.ideCard {
+  background: #ffffff;
+  border-radius: 18px;
+  border: 1px solid #e5e7ee;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 32vh;
+}
+
+.ideHeader {
+  padding: 12px 16px;
+  border-bottom: 1px solid #e5e7ee;
+  font-weight: 700;
+}
+
+.ideBody {
+  padding: 0;
+}
+
+.ideBody > div {
+  height: 100%;
+}
