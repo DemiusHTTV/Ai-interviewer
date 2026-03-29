@@ -25,6 +25,18 @@
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
 }
 
+.timerBadge {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  padding: 6px 10px;
+  border-radius: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
 .videoShell video {
   width: 100%;
   height: 100%;
@@ -177,4 +189,24 @@
 
 .ideBody > div {
   height: 100%;
+}
+
+.cookieBar {
+  position: fixed;
+  left: 20px;
+  right: 20px;
+  bottom: 20px;
+  background: #0f1115;
+  color: #f6f8fb;
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+.hiddenCanvas {
+  display: none;
 }
