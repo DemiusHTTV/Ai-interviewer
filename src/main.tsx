@@ -1,37 +1,32 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
-import AppLayout from './components/layout/AppLayout';
-import BeforeInterviewPage from './pages/before-interview';
-import CameraPage from './pages/camera';
-import MicrophonePage from './pages/microphone';
-import ScreenPage from './pages/screen';
-import InterviewPage from './pages/interview';
-import './styles/global.css';
+import React from "react";
+import ReactDOM from "react-dom/client";
+import { createBrowserRouter, RouterProvider, Outlet } from "react-router-dom";
+import { InterviewFlow } from "./Pages/InterviewFlow";
+import InterviewPage from "./Pages/Interview";
+import { MediaProvider } from "./components/context/MediaContext";
+import "./styles/global.css";
 
-import InterviewChatPage from './pages/chat'
+// Корневой слой для вложенных маршрутов
+const AppLayout: React.FC = () => (
+  <MediaProvider>
+    <Outlet />
+  </MediaProvider>
+);
 
 
+const route = {
+  path: "/",
+  element: <AppLayout />,
+  children: [
+    { index: true, element: <InterviewFlow /> },
+    { path: "interview", element: <InterviewPage /> },
+  ],
+};
 
-const router = createBrowserRouter([
-  {
-    path: '/',
-    element: <AppLayout />,
-    children: [
-      { index: true, element: <BeforeInterviewPage /> },
-      { path: 'camera', element: <CameraPage /> },
-      { path: 'microphone', element: <MicrophonePage /> },
-      { path: 'screen', element: <ScreenPage /> },
-      { path: 'interview', element: <InterviewPage /> },
-       { path: 'chat', element: <InterviewChatPage /> },
+const router = createBrowserRouter([route]);
 
-    ],
-  },
-  { path: '*', element: <Navigate to="/" replace /> },
-]);
-
-ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
+ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <RouterProvider router={router} />
-  </React.StrictMode>,
+  </React.StrictMode>
 );

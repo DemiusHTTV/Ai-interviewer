@@ -1,0 +1,82 @@
+.mic-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mic-box {
+  background: #0f0f0f;
+  border-radius: 16px;
+  min-height: 360px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  text-align: center;
+  padding: 24px;
+}
+
+.mic-box--video {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.cam-video {
+  width: 100%;
+  height: 360px;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #0f0f0f;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 600;
+  background: rgba(0, 0, 0, 0.4);
+  text-align: center;
+  padding: 0 16px;
+}
+
+.overlay.error {
+  background: rgba(240, 68, 56, 0.5);
+}
+
+.mic-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid rgba(255,255,255,0.3);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+.status-icon {
+  width: 36px;
+  height: 36px;
+}
+
+.status-text {
+  color: #ffffff;
+}
+
+.status-text.error {
+  color: var(--error);
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
